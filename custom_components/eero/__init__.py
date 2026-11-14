@@ -12,7 +12,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME, CONF_SCAN_INTERVAL, Platform, UNDEFINED
+from homeassistant.const import CONF_NAME, CONF_SCAN_INTERVAL, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     config_validation as cv,
@@ -776,10 +776,13 @@ class EeroEntity(CoordinatorEntity):
 
     @property
     def name(self) -> str | None:
-        """Return the name of the entity."""
-        if self.entity_description.name in (None, UNDEFINED):
-            return None
-        return self.entity_description.name
+        """Return the entity's own name; Home Assistant puts the device name in front (has_entity_name).
+
+        A description without a name (None or UNDEFINED, which isn't a str) makes the entity the device's
+        main feature, named after the device alone.
+        """
+        name = self.entity_description.name
+        return name if isinstance(name, str) and name else None
 
 
 @dataclass
