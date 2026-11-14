@@ -941,16 +941,33 @@ class EeroNetwork(EeroResource):
     def create_reservation(
         self, mac: str, ip: str, description: str = ""
     ) -> dict | None:
-        """Create (or update) a DHCP reservation.
+        """Create a DHCP reservation, or replace the one this MAC already has.
 
-        POSTs to the network's reservations collection. eero keys the
-        reservation on the MAC, so re-POSTing an existing MAC updates its IP.
+        eero refuses a second reservation for a MAC (409, error.reservation.failed)
+        and has no update call, so an existing one is deleted first. If eero then
+        refuses the new one, the old one is put back before the error is raised.
         """
-        return self.api.call(
-            method=METHOD_POST,
-            url=f"{self.url}/reservations",
-            json={"mac": mac, "ip": ip, "description": description},
-        )
+        old = self.get_reservation(mac)
+        if old:
+            old_ip = old.get("ip") or old.get("ip_address")
+            old_description = old.get("description") or ""
+            if old_ip == ip and old_description == description:
+                return None
+            self.delete_reservation(mac)
+        try:
+            return self.api.call(
+                method=METHOD_POST,
+                url=f"{self.url}/reservations",
+                json={"mac": mac, "ip": ip, "description": description},
+            )
+        except Exception:
+            if old:
+                self.api.call(
+                    method=METHOD_POST,
+                    url=f"{self.url}/reservations",
+                    json={"mac": mac, "ip": old_ip, "description": old_description},
+                )
+            raise
 
     def delete_reservation(self, mac: str) -> dict | None:
         """Delete the DHCP reservation matching a MAC."""
