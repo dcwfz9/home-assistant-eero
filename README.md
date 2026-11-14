@@ -1,4 +1,11 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=for-the-badge)](https://github.com/hacs/integration)
+
+> **Fork of [schmittx/home-assistant-eero](https://github.com/schmittx/home-assistant-eero)** (MIT), which has had no release since 1.8.1 (September 2025). Version 1.8.2 is 1.8.1 with these fixes for Home Assistant 2026.7 to 2026.11:
+> - upstream PR #186: `via_device_id` instead of the deprecated `via_device` (removed in Home Assistant 2027.8; already raised on the image platform, so the Wi-Fi QR code image never appeared)
+> - upstream PR #170 (with #169): device trackers built on `BaseScannerEntity`, so people and zones count them again (issue #167); no `KeyError` in device cleanup on Python 3.14
+> - upstream PR #181: entities of a client that leaves the API go unavailable instead of raising on every update
+> - upstream PR #184: setup is retried by Home Assistant when the first eero refresh fails (issue #165)
+> - Wi-Fi QR codes encode UTF-8 (a name like "Derek’s Guest" crashed with a Latin-1 error, issue #183) and escape the characters the QR format reserves
 # Eero Home Assistant Integration
 Custom component to allow control of Eero networks in [Home Assistant](https://home-assistant.io).
 
