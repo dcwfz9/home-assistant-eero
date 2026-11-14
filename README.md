@@ -12,6 +12,8 @@
 > - a **DHCP Reservations** sensor per network (the count, with each reservation's IP, MAC and description as an attribute), plus upstream PR #173: `ip_reserved` and `reserved_ip` on client trackers and the `eero.set_reservation` and `eero.delete_reservation` actions
 > - upstream PR #187: a **Signal Bars** sensor (eero's 0-5 score, as in the app) for wireless clients, and PR #174: `band`, `channel` and `channel_width` on wireless client trackers
 > - no more errors when eero sends an empty `connectivity`, `interface` or `source` for a client (wired clients, issue #168)
+>
+> Version 1.9.1: `eero.set_reservation` replaces a device's existing reservation (eero refuses a second one for the same MAC and has no update call), so it can rename or move one. If eero refuses the new reservation, the old one is put back.
 # Eero Home Assistant Integration
 Custom component to allow control of Eero networks in [Home Assistant](https://home-assistant.io).
 
