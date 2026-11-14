@@ -6,6 +6,12 @@
 > - upstream PR #181: entities of a client that leaves the API go unavailable instead of raising on every update
 > - upstream PR #184: setup is retried by Home Assistant when the first eero refresh fails (issue #165)
 > - Wi-Fi QR codes encode UTF-8 (a name like "Derek’s Guest" crashed with a Latin-1 error, issue #183) and escape the characters the QR format reserves
+>
+> Version 1.9.0 adds:
+> - an `eero_new_device` event when a device joins a network for the first time (see [New devices](#new-devices))
+> - a **DHCP Reservations** sensor per network (the count, with each reservation's IP, MAC and description as an attribute), plus upstream PR #173: `ip_reserved` and `reserved_ip` on client trackers and the `eero.set_reservation` and `eero.delete_reservation` actions
+> - upstream PR #187: a **Signal Bars** sensor (eero's 0-5 score, as in the app) for wireless clients, and PR #174: `band`, `channel` and `channel_width` on wireless client trackers
+> - no more errors when eero sends an empty `connectivity`, `interface` or `source` for a client (wired clients, issue #168)
 # Eero Home Assistant Integration
 Custom component to allow control of Eero networks in [Home Assistant](https://home-assistant.io).
 
@@ -106,3 +112,26 @@ Tapping once reserves the device at its current IP; tapping again releases it.
 
 ## Coming Soon
 - TBD, feature requests are welcome.
+
+## New devices
+
+After every update the integration compares each configured network's device list with the devices it has seen there
+before (kept in `.storage/eero.known_devices.<entry id>`). A device the network lists for the first time fires an
+`eero_new_device` event with `network`, `mac`, `name`, `hostname`, `manufacturer`, `ip`, `connected`,
+`connection_type`, `connected_to`, `device_type`, `private_mac` and `guest`. The first update after installing only
+records the devices that are already there. A phone that rotates its private Wi-Fi address shows up as new each time.
+
+```yaml
+automation:
+  - alias: "New device on the Wi-Fi"
+    triggers:
+      - trigger: event
+        event_type: eero_new_device
+    actions:
+      - action: notify.notify
+        data:
+          title: New device on {{ trigger.event.data.network }}
+          message: >-
+            {{ trigger.event.data.name }} ({{ trigger.event.data.manufacturer or 'unknown maker' }}),
+            {{ trigger.event.data.ip }} on the {{ trigger.event.data.connected_to }} eero
+```
