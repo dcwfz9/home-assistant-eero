@@ -95,8 +95,7 @@ class EeroClient(EeroResource):
     def channel_width_rx(self) -> str | None:
         """Channel width RX."""
         return (
-            self.data.get("connectivity", {})
-            .get("rx_rate_info", {})
+            ((self.data.get("connectivity") or {}).get("rx_rate_info") or {})
             .get("channel_width")
         )
 
@@ -104,8 +103,7 @@ class EeroClient(EeroResource):
     def channel_width_tx(self) -> str | None:
         """Channel width TX."""
         return (
-            self.data.get("connectivity", {})
-            .get("tx_rate_info", {})
+            ((self.data.get("connectivity") or {}).get("tx_rate_info") or {})
             .get("channel_width")
         )
 
@@ -209,10 +207,8 @@ class EeroClient(EeroResource):
     @property
     def interface_frequency(self) -> tuple[str | None, str | None]:
         """Interface frequency."""
-        return (
-            self.data.get("interface", {}).get("frequency"),
-            self.data.get("interface", {}).get("frequency_unit"),
-        )
+        interface = self.data.get("interface") or {}
+        return (interface.get("frequency"), interface.get("frequency_unit"))
 
     @property
     def ip(self) -> str | None:
@@ -323,7 +319,7 @@ class EeroClient(EeroResource):
     @property
     def signal(self) -> tuple[int | None, str | None]:
         """Signal."""
-        if signal := self.data.get("connectivity", {}).get("signal"):
+        if signal := (self.data.get("connectivity") or {}).get("signal"):
             return (
                 int(signal.split()[0]),
                 signal.split()[1],
@@ -333,12 +329,12 @@ class EeroClient(EeroResource):
     @property
     def signal_bars(self) -> int | None:
         """Signal bars (eero connection score, 0-5)."""
-        return self.data.get("connectivity", {}).get("score_bars")
+        return (self.data.get("connectivity") or {}).get("score_bars")
 
     @property
     def source_location(self) -> str | None:
         """Source location."""
-        return self.data.get("source", {}).get("location")
+        return (self.data.get("source") or {}).get("location")
 
     @property
     def url_insights(self) -> str | None:
