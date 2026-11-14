@@ -238,6 +238,23 @@ SENSOR_DESCRIPTIONS: list[EeroSensorEntityDescription] = [
         wireless_only=True,
     ),
     EeroSensorEntityDescription(
+        key="reservations_count",
+        name="DHCP Reservations",
+        icon="mdi:ip-network",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement="reservations",
+        extra_attrs={
+            "reservations": lambda resource: [
+                {
+                    "ip": reservation.get("ip") or reservation.get("ip_address"),
+                    "mac": reservation.get("mac") or reservation.get("mac_address"),
+                    "description": reservation.get("description"),
+                }
+                for reservation in resource.reservations
+            ],
+        },
+    ),
+    EeroSensorEntityDescription(
         key="signal_bars",
         name="Signal Bars",
         icon="mdi:wifi",

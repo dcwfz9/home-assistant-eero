@@ -922,6 +922,11 @@ class EeroNetwork(EeroResource):
         """DHCP reservations."""
         return self.data.get("reservations", {}).get("data", [])
 
+    @property
+    def reservations_count(self) -> int:
+        """DHCP reservations count."""
+        return len(self.reservations)
+
     def get_reservation(self, mac: str | None) -> dict | None:
         """Return the reservation dict matching a client MAC, if any."""
         if not mac:
