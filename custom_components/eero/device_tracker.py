@@ -198,4 +198,12 @@ class EeroDeviceTrackerEntity(EeroEntity, BaseScannerEntity):
                     attrs["channel"] = self.resource.channel
                 if channel_width := self.resource.channel_width_rx:
                     attrs["channel_width"] = channel_width
+        # DHCP reservation status (shown regardless of connection)
+        if self.resource.is_client:
+            try:
+                attrs["ip_reserved"] = self.resource.is_reserved
+                if reserved_ip := self.resource.reserved_ip:
+                    attrs["reserved_ip"] = reserved_ip
+            except Exception:  # noqa: BLE001
+                pass
         return attrs
