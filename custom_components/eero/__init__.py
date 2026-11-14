@@ -31,6 +31,7 @@ from .api.const import SUPPORTED_APPS
 from .api.network import EeroNetwork
 from .api.resource import EeroResource
 from .config_flow import EeroConfigFlow
+from .new_devices import async_setup_new_device_events
 from .const import (
     ACTIVITIES_PREMIUM,
     ATTR_BLOCKED_APPS,
@@ -595,6 +596,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
                 name=network.name,
                 model=MODEL_NETWORK,
             )
+
+    await async_setup_new_device_events(hass, config_entry, coordinator, conf_networks)
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
 
