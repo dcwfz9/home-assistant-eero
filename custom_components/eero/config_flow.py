@@ -446,11 +446,8 @@ class EeroConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if self.index == len(self.user_input[CONF_NETWORKS]):
             self.index = 0
-            if self.show_advanced_options:
-                return await self.async_step_advanced()
-            return self.async_create_entry(
-                title=self.config_title, data=self.user_input
-            )
+            # Everyone gets the advanced step: Home Assistant 2027.6 removes show_advanced_options
+            return await self.async_step_advanced()
         if self.index == 0:
             self.user_input[CONF_MISCELLANEOUS] = {}
 
@@ -912,9 +909,8 @@ class EeroOptionsFlowHandler(config_entries.OptionsFlow):
 
         if self.index == len(self.user_input[CONF_NETWORKS]):
             self.index = 0
-            if self.show_advanced_options:
-                return await self.async_step_advanced()
-            return self.async_create_entry(title="", data=self.user_input)
+            # Everyone gets the advanced step: Home Assistant 2027.6 removes show_advanced_options
+            return await self.async_step_advanced()
         if self.index == 0:
             self.user_input[CONF_MISCELLANEOUS] = {}
 
