@@ -15,6 +15,13 @@ from .firmware import EeroFirmware
 from .resource import EeroResource
 
 
+def _watts(milliwatts: float | None) -> float | None:
+    """Milliwatts as watts, None if there is no number."""
+    if isinstance(milliwatts, (int, float)):
+        return milliwatts / 1000
+    return None
+
+
 class EeroDevice(EeroResource):
     """EeroDevice."""
 
@@ -115,6 +122,57 @@ class EeroDevice(EeroResource):
     def os_version(self) -> str | None:
         """OS version."""
         return self.data.get("os_version")
+
+    @property
+    def poe_ports(self) -> dict[str, dict[str, float | str]]:
+        """PoE ports by port name, for an eero that provides PoE.
+
+        Each port has its power in watts (0.0 when it supplies none) and, when the
+        eero reports them, its power state and negotiated and delivered power in watts.
+        """
+        ports = {}
+        if not self.provides_poe:
+            return ports
+        for status in (self.data.get("ethernet_status") or {}).get("statuses") or []:
+            port, poe = status.get("port_name"), status.get("poe")
+            if port is None or not isinstance(poe, dict):
+                continue
+            values = {
+                "power": _watts(poe.get("measured_power_mw")) or 0.0,
+                "power_state": poe.get("power_state"),
+                "negotiated_power": _watts(poe.get("negotiated_power_mw")),
+                "delivered_power": _watts(poe.get("delivered_power_mw")),
+            }
+            ports[str(port)] = {
+                key: value for key, value in values.items() if value is not None
+            }
+        return ports
+
+    @property
+    def poe_power(self) -> float | None:
+        """PoE power, measured across all ports, in watts."""
+        return _watts(
+            (self.data.get("provide_device_power") or {}).get("measured_power_mw")
+        )
+
+    @property
+    def poe_power_allocated(self) -> float | None:
+        """PoE power allocated, what the connected devices negotiated, in watts."""
+        return _watts(
+            (self.data.get("provide_device_power") or {}).get("power_used_mw")
+        )
+
+    @property
+    def poe_power_budget(self) -> float | None:
+        """PoE power budget, in watts."""
+        return _watts(
+            (self.data.get("provide_device_power") or {}).get("power_capacity_mw")
+        )
+
+    @property
+    def provides_poe(self) -> bool:
+        """Provides PoE."""
+        return self.data.get("provide_device_power") is not None
 
     def reboot(self) -> None:
         """Reboot."""

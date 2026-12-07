@@ -18,6 +18,7 @@ from homeassistant.const import (
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     UnitOfDataRate,
     UnitOfInformation,
+    UnitOfPower,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
@@ -30,6 +31,7 @@ from .api.const import (
     DEVICE_CATEGORY_ENTERTAINMENT,
     DEVICE_CATEGORY_HOME,
     DEVICE_CATEGORY_OTHER,
+    POWER_STATE_ENABLED,
     STATE_DISABLED,
     STATE_FAILURE,
     STATE_NETWORK,
@@ -77,6 +79,7 @@ class EeroSensorEntityDescription(EeroEntityDescription, SensorEntityDescription
     native_value: Callable = lambda resource, key: getattr(resource, key)
     entity_category: str[EntityCategory] | None = EntityCategory.DIAGNOSTIC
     activity_type: bool = False
+    poe_only: bool = False
     wireless_only: bool = False
 
 
@@ -223,6 +226,34 @@ SENSOR_DESCRIPTIONS: list[EeroSensorEntityDescription] = [
         device_class=SensorDeviceClass.TIMESTAMP,
     ),
     EeroSensorEntityDescription(
+        key="poe_power",
+        name="PoE Power",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        suggested_display_precision=1,
+        entity_category=None,
+        poe_only=True,
+    ),
+    EeroSensorEntityDescription(
+        key="poe_power_allocated",
+        name="PoE Power Allocated",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        suggested_display_precision=1,
+        entity_category=None,
+        poe_only=True,
+    ),
+    EeroSensorEntityDescription(
+        key="poe_power_budget",
+        name="PoE Power Budget",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        poe_only=True,
+    ),
+    EeroSensorEntityDescription(
         key="public_ip",
         name="Public IP",
     ),
@@ -316,6 +347,34 @@ SENSOR_DESCRIPTIONS: list[EeroSensorEntityDescription] = [
 ]
 
 
+def poe_port_description(port: str, poe: dict[str, Any]) -> EeroSensorEntityDescription:
+    """Describe the power sensor of a PoE port, enabled only if the port is powered."""
+
+    def poe_port(resource) -> dict[str, Any]:
+        return resource.poe_ports.get(port, {})
+
+    return EeroSensorEntityDescription(
+        key=f"poe_port_{port}_power",
+        name=f"PoE Port {port} Power",
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        suggested_display_precision=1,
+        entity_category=None,
+        entity_registry_enabled_default=poe.get("power_state") == POWER_STATE_ENABLED,
+        native_value=lambda resource, key: poe_port(resource).get("power"),
+        extra_attrs={
+            "power_state": lambda resource: poe_port(resource).get("power_state"),
+            "negotiated_power": lambda resource: poe_port(resource).get(
+                "negotiated_power"
+            ),
+            "delivered_power": lambda resource: poe_port(resource).get(
+                "delivered_power"
+            ),
+        },
+    )
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
@@ -382,7 +441,9 @@ async def async_setup_entry(
                             ]
                         ):
                             continue
-                        if hasattr(eero, key):
+                        if hasattr(eero, key) and (
+                            not description.poe_only or eero.provides_poe
+                        ):
                             entities.append(
                                 EeroSensorEntity(
                                     coordinator,
@@ -392,6 +453,17 @@ async def async_setup_entry(
                                     entry[CONF_MISCELLANEOUS][network.id],
                                 )
                             )
+
+                    for port, poe in getattr(eero, "poe_ports", {}).items():
+                        entities.append(
+                            EeroSensorEntity(
+                                coordinator,
+                                network.id,
+                                eero.id,
+                                poe_port_description(port, poe),
+                                entry[CONF_MISCELLANEOUS][network.id],
+                            )
+                        )
 
             for profile in network.profiles:
                 if profile.id in entry[CONF_RESOURCES][network.id][CONF_PROFILES]:
@@ -499,4 +571,6 @@ class EeroSensorEntity(EeroEntity, SensorEntity):
                 ]
             ):
                 attrs["failure_reason"] = failure_reason.lower()
+        if self.entity_description.key.startswith("poe_port_"):
+            attrs = {key: value for key, value in attrs.items() if value is not None}
         return attrs

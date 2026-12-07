@@ -132,6 +132,8 @@ PERIOD_DAY = "day"
 PERIOD_MONTH = "month"
 PERIOD_WEEK = "week"
 
+POWER_STATE_ENABLED = "POWER_ENABLED"
+
 RESOURCE_MAP = {"clients": "devices"}
 
 STATE_ACTIVE = "active"

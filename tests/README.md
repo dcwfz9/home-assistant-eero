@@ -21,3 +21,10 @@ Cases cover provider failure, timeout, missing/empty initial data, native startu
 retry, no duplicate platforms/listeners, unchanged entry data/options, first-call
 success, acceptance of a nonempty cached account and an intentionally empty
 selection. The API's own provider-exception logging is outside these setup tests.
+
+## PoE sensors
+
+`tests/test_poe.py` checks the PoE power values and sensors against sample data of an
+eero PoE Gateway. Its API tests need nothing installed
+(`python3 -m unittest tests.test_poe -v`); its sensor tests build the real sensor
+entities, need Home Assistant and are skipped without it.

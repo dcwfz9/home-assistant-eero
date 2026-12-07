@@ -18,6 +18,8 @@
 > Version 1.9.2: the setup and options flows always include the advanced step (polling interval, timeout, saved responses). They used `show_advanced_options`, which Home Assistant removes in 2027.6.
 >
 > Version 1.10.0: upstream PR #159, entities use Home Assistant's `has_entity_name`, so the device name isn't doubled (`sensor.office_office_status` becomes `sensor.office_status` on new installs; existing entity IDs stay as they are, only display names change). #159 imported `UNDEFINED` from `homeassistant.const`, which Home Assistant 2026.11 doesn't have, so the integration failed to import; that's fixed here.
+>
+> Version 1.11.0: PoE power sensors, in watts, for an eero that supplies PoE (the eero PoE Gateway): **PoE Power** (measured across all ports), **PoE Power Allocated** (what the connected devices negotiated) and **PoE Power Budget** (what the eero can supply), plus a **PoE Port N Power** sensor for each PoE port, with `power_state`, `negotiated_power` and `delivered_power` as attributes. A port's sensor is enabled when its port is powering a device (`POWER_ENABLED`) at the time the sensor is first created, and disabled otherwise; turn the others on in the entity settings.
 # Eero Home Assistant Integration
 Custom component to allow control of Eero networks in [Home Assistant](https://home-assistant.io).
 
